@@ -9,12 +9,16 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
+from app.core.logging import configure_logging
+from app.core.rate_limit import RateLimitMiddleware
 
 settings = get_settings()
 
 
 def create_app() -> FastAPI:
     """Фабрика приложения (упрощает тестирование и переиспользование)."""
+    configure_logging()
+
     app = FastAPI(
         title=settings.project_name,
         version="0.1.0",
@@ -22,6 +26,7 @@ def create_app() -> FastAPI:
         openapi_url=f"{settings.api_v1_prefix}/openapi.json",
     )
 
+    app.add_middleware(RateLimitMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
