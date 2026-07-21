@@ -1,0 +1,38 @@
+# ============================================================
+# Локальная разработка. Применяется автоматически поверх
+# docker-compose.yml при `docker compose up`.
+# Отличия: hot-reload, монтирование исходников, dev-серверы.
+# ============================================================
+
+services:
+  backend:
+    command:
+      ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      - ./backend:/app
+      # сохраняем venv из образа, чтобы монтирование исходников его не затёрло
+      - /app/.venv
+
+  celery_worker:
+    command:
+      ["celery", "-A", "app.tasks.celery_app", "worker", "--loglevel=info"]
+    volumes:
+      - ./backend:/app
+      - /app/.venv
+
+  telegram_bot:
+    volumes:
+      - ./telegram_bot:/app
+      - /app/.venv
+
+  # Во время разработки фронтенд собирается на dev-стадии (hot-reload),
+  # исходники монтируются, node_modules берётся из образа.
+  frontend:
+    build:
+      target: dev
+    command: ["npm", "run", "dev"]
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"

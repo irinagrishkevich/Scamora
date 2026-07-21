@@ -1,0 +1,102 @@
+# ============================================================
+# Scamora — базовая композиция сервисов (production-ориентированная).
+# Для локальной разработки применяется docker-compose.override.yml
+# автоматически (`docker compose up`).
+# ============================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-scamora}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scamora}
+      POSTGRES_DB: ${POSTGRES_DB:-scamora}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-scamora} -d ${POSTGRES_DB:-scamora}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - scamora
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - scamora
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    networks:
+      - scamora
+
+  celery_worker:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    restart: unless-stopped
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "--loglevel=info"]
+    env_file: .env
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - scamora
+
+  telegram_bot:
+    build:
+      context: .
+      dockerfile: docker/telegram_bot/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      - scamora
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "3000:3000"
+    networks:
+      - scamora
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  scamora:
+    driver: bridge

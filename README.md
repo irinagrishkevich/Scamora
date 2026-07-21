@@ -72,7 +72,7 @@ cd backend && poetry run pytest --cov=app --cov-report=term-missing
 
 - [x] Этап 1 — Архитектура
 - [x] Этап 2 — Структура монорепо
-- [ ] Этап 3 — Docker / Docker Compose
+- [x] Этап 3 — Docker / Docker Compose
 - [ ] Этап 4 — Backend (core, auth, API v1, LLM, анализаторы, Risk Engine)
 - [ ] Этап 5 — База данных (модели, миграции)
 - [ ] Этап 6 — Telegram Bot

@@ -1,0 +1,39 @@
+# Контекст сборки — корень репо. Исключаем всё лишнее.
+
+# VCS / IDE / OS
+.git
+.gitignore
+.idea
+.vscode
+.DS_Store
+
+# Env & secrets (передаются через env_file во время запуска)
+.env
+.env.*
+!.env.example
+
+# Python
+**/__pycache__
+**/*.py[cod]
+**/.venv
+**/venv
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.coverage
+**/htmlcov
+
+# Node / Next.js
+**/node_modules
+**/.next
+**/out
+**/.turbo
+
+# Docs & docker (не нужны внутри образов)
+docs
+README.md
+
+# Local data
+data
+uploads
+*.sqlite3
